@@ -74,20 +74,41 @@ The supplied `requirements.txt` records the environment used by the current code
 
 The dependency versions are relatively old. A newer PyTorch/CUDA environment may require compatibility adjustments and has not been verified here.
 
-## Dataset
+## Datasets
 
-The repository contains dataset loaders for:
+CoRAW-Net is developed and evaluated with multiple low-light RAW image datasets. Please obtain each dataset from its official project page or repository and comply with the corresponding license and usage terms.
 
-- **SID Sony** — Bayer RAW data;
-- **SID Fuji** — X-Trans RAW data;
+### Training and in-repository benchmarks
+
+The current repository includes dataset loaders and benchmark scripts for:
+
+- **SID Sony** — Bayer RAW data captured with Sony A7S2;
+- **SID Fuji** — X-Trans RAW data captured with Fujifilm X-T2;
 - **MCR** — paired RAW/RGB data.
 
-Please obtain the datasets from their official project pages and comply with their respective licenses and usage terms.
+Official resources:
 
 - [Learning to See in the Dark (SID)](https://cchen156.github.io/SID.html)
 - [Abandoning the Bayer-Filter to See in the Dark (MCR)](https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark)
 
-The Sony configuration currently references a local data path in `configs/cvpr/sony/base.yaml`. Update this path and the dataset list-file locations before use. The SID Sony evaluation notes also specify an adjusted test list to exclude misaligned samples; consult `docs/benchmark.md` for the existing protocol details.
+The Sony configuration currently references a local data path in `configs/cvpr/sony/base.yaml`. Update this path and the dataset list-file locations before use. The SID Sony evaluation protocol excludes three misaligned scenes (10034, 10045, and 10172); consult [`docs/benchmark.md`](docs/benchmark.md) for the test-list details.
+
+### ELD: Extreme Low-light Dataset
+
+We additionally use the **Extreme Low-light Denoising (ELD) dataset** for cross-dataset generalization evaluation. ELD was introduced in the CVPR 2020 paper *A Physics-based Noise Formation Model for Extreme Low-light Raw Denoising* and further described in its TPAMI journal version, *Physics-based Noise Modeling for Extreme Low-light Photography*.
+
+- **Official repository:** [Vandermode/ELD](https://github.com/Vandermode/ELD)
+- **Dataset and pretrained-model downloads:** follow the links provided in the official ELD repository (Google Drive / Baidu Disk).
+- **Capture settings:** the dataset covers four camera devices, three ISO settings (800, 1600, and 3200), and four low-light factors (x1, x10, x100, and x200). The original ELD paper does not use x1 and x10 in its reported evaluation.
+- **Reference images:** image IDs 1, 6, 11, and 16 correspond to the long-exposure reference images. Please follow the official ELD evaluation protocol and the `ELDEvalDataset` implementation in the original ELD code when preparing the test set.
+
+#### Zero-shot evaluation protocol
+
+For the cross-dataset experiment reported with CoRAW-Net, the model is trained on SID Sony and then evaluated directly on ELD **without fine-tuning or additional training on ELD**. This is a zero-shot cross-dataset evaluation intended to examine transfer to a different dataset and capture conditions.
+
+In the reported protocol, evaluation focuses on the x100 and x200 low-light factors. The ELD dataset is used as an external evaluation benchmark; it is not a training dataset for the SID-trained CoRAW-Net model.
+
+> **Code availability note:** The current CoRAW-Net repository snapshot does not yet include a dedicated ELD dataset loader, ELD configuration, or ELD benchmark shell script. Therefore, the ELD results described above should not be interpreted as a one-command evaluation supported by the current checkout. Please refer to the official ELD repository for dataset preparation and evaluation details. An ELD-specific loader and benchmark script can be added in a future code update.
 
 ## Training and Evaluation
 
