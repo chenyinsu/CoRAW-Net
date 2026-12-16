@@ -1,169 +1,122 @@
-<<<<<<< HEAD
-<!-- <img src="https://github.com/Srameo/DNF/assets/7869323/ed7b8296-fe3c-48f9-bad3-f777a1b80c0b" alt="23CVPR-DNF-pipeline" width="704px"> -->
+# CoRAW-Net: Collaborative Color–Texture Modeling for Low-Light RAW Image Enhancement
 
+CoRAW-Net is a collaborative representation learning framework for low-light RAW image enhancement. It explicitly models texture and chromatic information as complementary attributes: texture-oriented features are enhanced to recover structural details, while color-oriented features preserve chromatic fidelity. The two representations are then collaboratively fused for reconstruction.
 
-# DNF: Decouple and Feedback Network for Seeing in the Dark
+> **Paper:** *CoRAW-Net: Collaborative Color–Texture Modeling for Low-Light RAW Image Enhancement*  
+> **Status:** Accepted. Full publication metadata and the final BibTeX entry will be added when available.
 
-This repository contains the official implementation of the following paper:
-> DNF: Decouple and Feedback Network for Seeing in the Dark<br/>
-> [Xin Jin](https://srameo.github.io)<sup>\*</sup>, [Ling-Hao Han](https://scholar.google.com/citations?user=0ooNdgUAAAAJ&hl=en)<sup>\*</sup>, [Zhen Li](https://paper99.github.io/), Zhi Chai, [Chunle Guo](https://mmcheng.net/clguo/), [Chongyi Li](https://li-chongyi.github.io/)<br/>
-> (\* denotes equal contribution.)<br/>
-> In CVPR 2023
+## Overview
 
-\[[Paper](https://openaccess.thecvf.com/content/CVPR2023/papers/Jin_DNF_Decouple_and_Feedback_Network_for_Seeing_in_the_Dark_CVPR_2023_paper.pdf)\]
-\[[Google Drive](https://drive.google.com/drive/folders/1auXCb-k6jPqwoGPGrb0QcA4CNisD99jF?usp=drive_link)\]
-\[Homepage (TBD)\]
-\[Video (TBD)\]
+Low-light RAW enhancement is challenging because severe noise and insufficient illumination can simultaneously degrade fine structures and color information. Treating texture recovery only as a by-product of denoising may limit the ability to preserve both attributes.
 
+CoRAW-Net follows an attribute-oriented design:
 
-<img src="https://github.com/Srameo/DNF/assets/7869323/01633049-930c-4149-ba04-3d89faa05b69" alt="23CVPR-DNF-example-2" width="768px">
+1. **Texture enhancement.** The Texture Enhancement Network (TEN) extracts gradient cues with fixed Sobel operators and combines them with learned feature representations. A QKV-based attention operation and learnable feature balancing are used to enhance texture-related responses.
+2. **Chromatic representation.** The color-oriented branch builds on the chromatic modeling components of the DNF framework. These inherited components are used as the color representation pathway rather than claimed as a new contribution of CoRAW-Net.
+3. **Collaborative fusion.** Texture and color features are integrated before final reconstruction. In the current code snapshot, the fusion implementation is provided by the `FFM` module in `models/dnf_utils/gaf.py`, which uses channel attention, convolutional feature interaction, spatial attention, and residual aggregation.
 
+The central design principle is to **decouple attributes for specialized representation learning and re-couple them for collaborative reconstruction**.
 
-## News
+## Method Components
 
-> Future work can be found in [todo.md](docs/todo.md).
+### Texture Enhancement Network (TEN)
 
-- **May, 2023**: Our code is publicly available.
-- **Mar, 2023**: Excited to announce that our paper was selected as **CVPR 2023 Highlight✨ (10% of accepted papers, 2.5% of submissions)!**
-- **Feb, 2023**: Our paper "DNF: Decouple and Feedback Network for Seeing in the Dark" has been accepted by CVPR 2023.
-- **Apr, 2022**: A single-stage version of our network has won the third place in [NTIRE 2022 Night Photography Challenge](https://nightimaging.org/challenges/2022/final-leaderboard.html).
+The implementation in `models/dnf_utils/ten.py`:
 
-## Dependencies and Installation
+- computes horizontal and vertical gradient responses using fixed Sobel kernels;
+- forms a gradient-magnitude texture cue;
+- concatenates the texture cue with normalized feature maps;
+- applies convolutional QKV projections and multi-head attention;
+- balances attention-derived features and texture features with a learnable parameter;
+- refines the result with a feed-forward block and residual connection.
 
+### Collaborative Feature Fusion
 
-1. Clone Repo
-   ```bash
-   git clone https://github.com/Srameo/DNF.git CVPR23-DNF
-   ```
-2. Create Conda Environment and Install Dependencies
-   ```bash
-   conda create -n dnf python=3.7.11
-   conda activate dnf
-   pip install -r requirements.txt -f https://download.pytorch.org/whl/cu111/torch_stable.html
-   ```
-3. Download pretrained models from [Pretrained Models](#pretrained-models), and put them in the pretrained folder.
+The current implementation uses `FFM` in `models/dnf_utils/gaf.py`. It receives texture and color features, applies channel-wise recalibration, performs convolutional interaction between the two branches, applies spatial attention, and aggregates the result with residual connections.
 
+> **Implementation note:** The current public code uses some DNF-era class and file names (for example, `DNF`, `FFM`, and `dnf_utils`). These names are retained in the implementation and should not be interpreted as a claim that the project is the original DNF method. The paper terminology and implementation names are not yet fully unified in this snapshot.
 
-## Pretrained Models
+## Repository Structure
 
-<table>
-<thead>
-  <tr>
-    <th> Trained on </th>
-    <th> :link: Download Links </th>
-    <th> Config file </th>
-    <th> CFA Pattern </th>
-    <th> Framework </th>
-  </tr>
-</thead>
-<tbody>
-  <tr>
-    <td>SID Sony</td>
-    <th> [<a href="https://drive.google.com/file/d/1FHreF_UHFutkiQ0LMdWjX2fahznka0Cb/view?usp=share_link">Google Drive</a>][<a href="https://pan.baidu.com/s/1-r29zUvCS-Wa2wEYovX89g?pwd=eoiz">Baidu Cloud</a>] </th>
-    <th> [<a href="configs/cvpr/sony/baseline.yaml">configs/cvpr/sony/baseline</a>] </th>
-    <th> Bayer (RGGB) </th>
-    <th> DNF </th>
-  </tr>
-  <tr>
-    <td>SID Fuji</td>
-    <th> [<a href="https://drive.google.com/file/d/1WfwZLBbj0EUf_QTYS8Qq5Rzk2iV8QKQ7/view?usp=share_link">Google Drive</a>][<a href="https://pan.baidu.com/s/1Sz30vAfVfF0gymNgjEUqMw?pwd=biqo">Baidu Cloud</a>]</th>
-    <th> [<a href="configs/cvpr/fuji/baseline.yaml">configs/cvpr/fuji/baseline</a>] </th>
-    <th> X-Trans </th>
-    <th> DNF </th>
-  </tr>
-  <tr>
-    <td>MCR</td>
-    <th> [<a href="https://drive.google.com/file/d/1kFYnqJTYfYkRWcojGxgV9DpVup4uFFBR/view?usp=share_link">Google Drive</a>][<a href="https://pan.baidu.com/s/18CjvaJZ1YtrTa_YUnQo8Vg?pwd=tkbz">Baidu Cloud</a>] </th>
-    <th> [<a href="configs/cvpr/mcr/baseline.yaml">configs/cvpr/mcr/baseline</a>] </th>
-    <th> Bayer (RGGB) </th>
-    <th> DNF </th>
-  </tr>
-</tbody>
-</table>
+```text
+.
+├── benchmarks/          # Dataset evaluation shell scripts
+├── configs/             # Training and inference configurations
+├── datasets/            # RAW dataset loading code
+├── demos/               # Demo shell scripts
+├── docs/                # Dataset, training, and demo notes
+├── forwards/             # Training, testing, and inference forwards
+├── models/
+│   ├── dnf_model.py
+│   └── dnf_utils/
+│       ├── base.py
+│       ├── ten.py        # Sobel-guided texture enhancement
+│       └── gaf.py        # Texture–color feature fusion (FFM)
+├── pretrained/           # Checkpoint directory
+├── requirements.txt
+└── runner.py
+```
 
+## Code and Reproducibility Status
 
-## Quick Demo
+This repository is being organized as the public implementation accompanying the CoRAW-Net paper. **The current GitHub snapshot is not yet a self-contained, ready-to-run release.** In particular, the training entry point imports helper modules from `utils/`, and the documented preprocessing workflow refers to scripts under `scripts/`; these directories are not currently present in the repository snapshot.
 
-### Try DNF on your own RAW **images** (with RGGB Bayer pattern) !
+For this reason, the commands and configuration files should not yet be treated as a complete reproduction recipe. Before running experiments, please check that the missing helper and preprocessing files have been added, and verify that the configuration paths match your local dataset layout.
 
-1. Download the pretrained **DNF** ([trained on SID Sony subset](#pretrained-models)) into `[PATH]`.
-2. Remember the directory of your own images as `[DIR]`. 
-   > If you would like to speed up, you could process the RAW image with `.ARW` postfix into numpy array follow the `Convert Your Own RAW Images to Numpy for Acceleration` section in [demo.md](docs/demo.md).\
-   > And add `-a` option in command.
-3. Try DNF on your images!
-   ```bash
-   bash demos/images_process.sh -p [PATH] -d [DIR] -r [RATIO]
-   # [RATIO] denotes the additional digital gain you would like to add on your images.
-   # If your data lies in '.npy' format, you should add '-a' arguments.
-   bash demos/images_process.sh -p [PATH] -d [DIR] -r [RATIO] -a  # for data in numpy format
-   
-   # Let's see a simple example. 
-   bash demos/images_process.sh -p pretrained/dnf_sony.pth -d dataset/sid/Sony/short_pack -r 100
-   # The above command would try our pretrained DNF on the SID Sony subset with additional digital gain 100.
-   ```
-4. Check your results in `runs/CVPR_DEMO/image_demo/results/inference`!
+## Requirements
 
-### Try DNF on your own RAW **video clips** (with RGGB Bayer pattern) !
+The supplied `requirements.txt` records the environment used by the current code snapshot, including:
 
-1. Download the pretrained **DNF** ([trained on SID Sony subset](#pretrained-models)) into `[PATH]`.
-2. Preprocess your RAW video clip and save each frame into `[DIR]` with `.npy` format.
-   > You could follow the steps in `Convert Your Own Video` section of [demo.md](docs/demo.md).
-3. Try DNF on your video clip!
-   ```bash
-   bash demos/video_process.sh -d [DIR] -p [PATH] -r [RATIO] -s [SAVE_PATH] -f [FILE_NAME]
-   # [RATIO] denotes the additional digital gain you would like to add on your images, Default: 50.
-   # [SAVE_PATH] and [FILE_NAME] determine where to save the result.
-   
-   # Let's see a simple example. 
-   bash demos/video_process.sh \
-     -d dataset/campus/short_pack \
-     -p pretrained/dnf_sony.pth \
-     -r 50 \
-     -s runs/videos -f campus
-   # The above command would result in a 24 fps video postprocessed by our DNF with additional digital gain 50. 
-   ```
- 4. Check result in `[SAVE_PATH]/[FILE_NAME].mp4`.
+- Python packages listed in `requirements.txt`;
+- PyTorch 1.10.1 with CUDA 11.1 wheels;
+- torchvision 0.11.2;
+- CUDA-compatible NVIDIA GPU for model training and GPU evaluation.
 
-### Try with data provided by us
+The dependency versions are relatively old. A newer PyTorch/CUDA environment may require compatibility adjustments and has not been verified here.
 
-Please refer to [demo.md](docs/demo.md) to learn how to download the provided data and how to inference.
+## Dataset
+
+The repository contains dataset loaders for:
+
+- **SID Sony** — Bayer RAW data;
+- **SID Fuji** — X-Trans RAW data;
+- **MCR** — paired RAW/RGB data.
+
+Please obtain the datasets from their official project pages and comply with their respective licenses and usage terms.
+
+- [Learning to See in the Dark (SID)](https://cchen156.github.io/SID.html)
+- [Abandoning the Bayer-Filter to See in the Dark (MCR)](https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark)
+
+The Sony configuration currently references a local data path in `configs/cvpr/sony/base.yaml`. Update this path and the dataset list-file locations before use. The SID Sony evaluation notes also specify an adjusted test list to exclude misaligned samples; consult `docs/benchmark.md` for the existing protocol details.
 
 ## Training and Evaluation
 
-Please refer to [benchmark.md](docs/benchmark.md) to learn how to benchmark DNF, how to train a new model from scratch.
+The repository includes a training entry point (`runner.py`), dataset-specific configuration files under `configs/`, and evaluation scripts under `benchmarks/`. However, because the helper and preprocessing directories mentioned above are absent from the current snapshot, end-to-end training and evaluation cannot be guaranteed from a fresh clone.
 
-<b style='color:red'>Attention!</b> Due to the presence of three misaligned images in the SID Sony dataset (with scene IDs 10034, 10045, and 10172), our testing results in the article are based on excluding these images from the dataset. The txt file used for testing can be found and downloaded from the [Google Drive](https://drive.google.com/drive/folders/1DIuBcbq0wjbzmmSp0XSp7vrnW-jiKLFD?usp=drive_link) (`Sony_new_test_list.txt`).
+Once the complete source files are released and the environment and dataset paths are configured, the intended entry point is:
 
+```bash
+python runner.py -cfg <path-to-config>
+```
+
+For evaluation, inspect the relevant script under `benchmarks/` and its corresponding configuration before supplying a checkpoint. Do not assume that a checkpoint is included in this repository.
+
+## Pretrained Models and Results
+
+Pretrained checkpoints and quantitative result tables will be linked here after their availability and final values have been verified. No performance numbers are stated in this README to avoid reporting results that may not correspond to the exact code and evaluation protocol in this repository snapshot.
 
 ## Citation
 
-If you find our repo useful for your research, please consider citing our paper:
+If you use this work, please cite the CoRAW-Net paper. The final BibTeX entry will be added after the journal publication metadata is confirmed.
 
-```bibtex
-@inproceedings{jincvpr23dnf,
-    title={DNF: Decouple and Feedback Network for Seeing in the Dark},
-    author={Jin, Xin and Han, Linghao and Li, Zhen and Chai, Zhi and Guo, Chunle and Li, Chongyi},
-    journal={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
-    year={2023}
-}
-```
+## Acknowledgements
+
+This implementation builds on components and design ideas from the DNF framework:
+
+- [DNF: Decouple and Feedback Network for Seeing in the Dark](https://github.com/Srameo/DNF)
+
+Please also refer to the original dataset papers and repositories when using SID or MCR data.
 
 ## License
 
-This code is licensed under the [Creative Commons Attribution-NonCommercial 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only.
-Please note that any commercial use of this code requires formal permission prior to use.
-
-## Contact
-
-For technical questions, please contact `xjin[AT]mail.nankai.edu.cn` and `lhhan[AT]mail.nankai.edu.cn`.
-
-For commercial licensing, please contact `cmm[AT]nankai.edu.cn`
-
-
-## Acknowledgement
-
-This repository borrows heavily from [BasicSR](https://github.com/XPixelGroup/BasicSR) and [Learning-to-See-in-the-Dark](https://github.com/cchen156/Learning-to-See-in-the-Dark).
-
-=======
-# CoRAW-Net-Collaborative-Color-Texture-Modeling-for-Low-Light-RAW-Image-Enhancement
->>>>>>> 9f393c266e18f079fe12f60d080b945abd6d652e
+Please refer to the repository's [LICENSE](LICENSE) file. The upstream DNF components may be subject to their original license terms. Users should review the applicable licenses before redistribution or commercial use.
