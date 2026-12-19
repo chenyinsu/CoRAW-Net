@@ -1,143 +1,413 @@
 # CoRAW-Net: Collaborative Color–Texture Modeling for Low-Light RAW Image Enhancement
 
-CoRAW-Net is a collaborative representation learning framework for low-light RAW image enhancement. It explicitly models texture and chromatic information as complementary attributes: texture-oriented features are enhanced to recover structural details, while color-oriented features preserve chromatic fidelity. The two representations are then collaboratively fused for reconstruction.
+## 📢 News
 
-> **Paper:** *CoRAW-Net: Collaborative Color–Texture Modeling for Low-Light RAW Image Enhancement*  
-> **Status:** Accepted. Full publication metadata and the final BibTeX entry will be added when available.
+- **[December 2026]** Our paper, *CoRAW-Net: Collaborative Color–Texture Modeling for Low-Light RAW Image Enhancement*, has been officially published online in **Signal Processing: Image Communication**.
+- **[December 2026]** The source code of CoRAW-Net is publicly available on GitHub.
 
-## Overview
+## 📄 Publication
 
-Low-light RAW enhancement is challenging because severe noise and insufficient illumination can simultaneously degrade fine structures and color information. Treating texture recovery only as a by-product of denoising may limit the ability to preserve both attributes.
+**CoRAW-Net: Collaborative Color–Texture Modeling for Low-Light RAW Image Enhancement**
 
-CoRAW-Net follows an attribute-oriented design:
+**Authors:** Mengzhen Wang, Yinsu Chen, Longfei Han, Bing Zhang.
 
-1. **Texture enhancement.** The Texture Enhancement Network (TEN) extracts gradient cues with fixed Sobel operators and combines them with learned feature representations. A QKV-based attention operation and learnable feature balancing are used to enhance texture-related responses.
-2. **Chromatic representation.** The color-oriented branch builds on the chromatic modeling components of the DNF framework. These inherited components are used as the color representation pathway rather than claimed as a new contribution of CoRAW-Net.
-3. **Collaborative fusion.** Texture and color features are integrated before final reconstruction. In the current code snapshot, the fusion implementation is provided by the `FFM` module in `models/dnf_utils/gaf.py`, which uses channel attention, convolutional feature interaction, spatial attention, and residual aggregation.
+**Journal:** Signal Processing: Image Communication, Volume 151, Article 117826, 2027.
 
-The central design principle is to **decouple attributes for specialized representation learning and re-couple them for collaborative reconstruction**.
+**DOI:** [10.1016/j.image.2026.117826](https://doi.org/10.1016/j.image.2026.117826)
 
-## Method Components
+**Paper:** [ScienceDirect](https://www.sciencedirect.com/science/article/pii/S0923596526003498)
 
-### Texture Enhancement Network (TEN)
+---
 
-The implementation in `models/dnf_utils/ten.py`:
+## 🔍 Overview
 
-- computes horizontal and vertical gradient responses using fixed Sobel kernels;
-- forms a gradient-magnitude texture cue;
-- concatenates the texture cue with normalized feature maps;
-- applies convolutional QKV projections and multi-head attention;
-- balances attention-derived features and texture features with a learnable parameter;
-- refines the result with a feed-forward block and residual connection.
+Low-light RAW image enhancement is a challenging task due to severe noise, insufficient illumination, and the degradation of fine structural and chromatic information.
 
-### Collaborative Feature Fusion
+Existing RAW-based enhancement methods primarily focus on noise suppression and color reconstruction, often treating texture recovery as an implicit by-product of these processes. However, excessive denoising may lead to over-smoothed textures, while aggressive detail enhancement can introduce chromatic inconsistencies.
 
-The current implementation uses `FFM` in `models/dnf_utils/gaf.py`. It receives texture and color features, applies channel-wise recalibration, performs convolutional interaction between the two branches, applies spatial attention, and aggregates the result with residual connections.
+To address these limitations, we propose **CoRAW-Net**, a collaborative color–texture modeling framework for low-light RAW image enhancement.
 
-> **Implementation note:** The current public code uses some DNF-era class and file names (for example, `DNF`, `FFM`, and `dnf_utils`). These names are retained in the implementation and should not be interpreted as a claim that the project is the original DNF method. The paper terminology and implementation names are not yet fully unified in this snapshot.
+Instead of treating texture recovery and color reconstruction as independent restoration operations, CoRAW-Net reformulates low-light RAW enhancement as an **attribute-oriented representation learning problem**.
 
-## Repository Structure
+Specifically, the proposed framework explicitly specializes shared features into two complementary representations:
+
+- **Structural Texture Representation:** Focuses on recovering fine-grained structural details and high-frequency information.
+- **Chromatic Representation:** Focuses on preserving color fidelity and chromatic consistency.
+
+These two representations are subsequently re-coupled through a collaborative cross-attribute fusion mechanism, enabling complementary information exchange during RAW-to-sRGB reconstruction.
+
+The central principle of CoRAW-Net is:
+
+> **Decouple for Attribute Specialization and Re-couple for Collaborative Reconstruction.**
+
+## ✨ Key Contributions
+
+- **Attribute-Oriented Reformulation:** Reformulates RAW low-light enhancement from task-oriented restoration into collaborative attribute-level representation learning, explicitly modeling structural texture and chromatic information as complementary representations.
+
+- **Cross-Attribute Collaborative Fusion:** Proposes a collaborative learning strategy that first specializes texture and chromatic representations and then explicitly re-couples them through cross-attribute interaction, enabling complementary structural–chromatic constraints.
+
+- **Dual-Branch Architecture:** Designs a parallel dual-branch network with aligned upsampling and a shared encoder backbone. The chromatic decoder builds on an established baseline, while the texture branch introduces explicit structural priors.
+
+- **Competitive Reconstruction and Transferability:** Demonstrates competitive reconstruction performance on SID-Sony, SID-Fuji, and MCR, with additional zero-shot cross-dataset evaluation on ELD.
+
+## 🏗️ Methodology
+
+CoRAW-Net consists of three major components.
+
+### 1. Texture Enhancement Network (TEN)
+
+The Texture Enhancement Network explicitly models structural information to improve texture representation learning.
+
+Its main operations include:
+
+- **Sobel-based Structural Priors:** Fixed Sobel operators extract horizontal and vertical gradient information to construct explicit texture cues.
+- **Feature Integration:** Gradient-derived texture information is combined with learned feature representations.
+- **QKV-based Attention:** Query, Key, and Value projections are used to capture texture-related feature dependencies.
+- **Adaptive Feature Balancing:** A learnable parameter balances attention-derived features and gradient-based texture information.
+- **Residual Refinement:** Feed-forward feature refinement and residual connections improve structural representation.
+
+Implementation: `models/dnf_utils/ten.py`
+
+### 2. Chromatic Representation Learning
+
+The chromatic branch focuses on preserving color information and maintaining chromatic consistency during RAW-to-sRGB reconstruction.
+
+It builds upon the chromatic modeling components inherited from the DNF framework, providing a reliable color-oriented representation pathway.
+
+The chromatic decoder is an inherited component rather than a newly proposed module of CoRAW-Net.
+
+### 3. Collaborative Cross-Attribute Fusion
+
+The collaborative fusion mechanism integrates texture and chromatic representations to exploit their complementary characteristics.
+
+The fusion implementation includes:
+
+- Channel-wise feature recalibration.
+- Convolutional cross-branch feature interaction.
+- Spatial attention enhancement.
+- Residual feature aggregation.
+
+Implementation: `models/dnf_utils/gaf.py`
+
+The current implementation uses the `FFM` module for feature fusion.
+
+---
+
+## 🗂️ Repository Structure
 
 ```text
-.
-├── benchmarks/          # Dataset evaluation shell scripts
-├── configs/             # Training and inference configurations
-├── datasets/            # RAW dataset loading code
-├── demos/               # Demo shell scripts
-├── docs/                # Dataset, training, and demo notes
-├── forwards/             # Training, testing, and inference forwards
+CoRAW-Net/
+│
+├── benchmarks/
+│   ├── mcr.sh
+│   ├── sid_fuji.sh
+│   └── sid_sony.sh
+│
+├── configs/
+│   ├── cvpr/
+│   │   ├── sony/
+│   │   ├── fuji/
+│   │   └── mcr/
+│   └── inference/
+│
+├── datasets/
+│   ├── MCR_dict_dataset.py
+│   ├── SID_dict_dataset.py
+│   ├── single_bayer_dict_dataset.py
+│   └── __init__.py
+│
+├── demos/
+│   ├── images_process.sh
+│   ├── images_to_video.sh
+│   └── video_process.sh
+│
+├── docs/
+│   └── benchmark.md
+│
+├── forwards/
+│   ├── dnf_forward.py
+│   ├── single_stage_forward.py
+│   └── __init__.py
+│
 ├── models/
 │   ├── dnf_model.py
+│   ├── sid_model.py
+│   ├── extra.py
+│   ├── utils.py
 │   └── dnf_utils/
 │       ├── base.py
-│       ├── ten.py        # Sobel-guided texture enhancement
-│       └── gaf.py        # Texture–color feature fusion (FFM)
-├── pretrained/           # Checkpoint directory
+│       ├── ten.py
+│       └── gaf.py
+│
+├── pretrained/
+│
 ├── requirements.txt
-└── runner.py
+├── runner.py
+└── README.md
 ```
 
-## Code and Reproducibility Status
+**Important:** Some original helper and preprocessing components referenced by the training and demo entry points (`utils/` and `scripts/`) are not included in the current public repository snapshot. The architecture and model implementations are available, but a complete fresh-clone reproduction workflow requires these additional components.
 
-This repository is being organized as the public implementation accompanying the CoRAW-Net paper. **The current GitHub snapshot is not yet a self-contained, ready-to-run release.** In particular, the training entry point imports helper modules from `utils/`, and the documented preprocessing workflow refers to scripts under `scripts/`; these directories are not currently present in the repository snapshot.
+---
 
-For this reason, the commands and configuration files should not yet be treated as a complete reproduction recipe. Before running experiments, please check that the missing helper and preprocessing files have been added, and verify that the configuration paths match your local dataset layout.
+## ⚙️ Installation
 
-## Requirements
+### Requirements
 
-The supplied `requirements.txt` records the environment used by the current code snapshot, including:
+The original implementation environment uses:
 
-- Python packages listed in `requirements.txt`;
-- PyTorch 1.10.1 with CUDA 11.1 wheels;
-- torchvision 0.11.2;
-- CUDA-compatible NVIDIA GPU for model training and GPU evaluation.
+- Python environment compatible with the specified dependencies.
+- PyTorch 1.10.1.
+- torchvision 0.11.2.
+- CUDA 11.1.
+- NVIDIA GPU with CUDA support.
 
-The dependency versions are relatively old. A newer PyTorch/CUDA environment may require compatibility adjustments and has not been verified here.
+### Environment Setup
 
-## Datasets
-
-CoRAW-Net is developed and evaluated with multiple low-light RAW image datasets. Please obtain each dataset from its official project page or repository and comply with the corresponding license and usage terms.
-
-### Training and in-repository benchmarks
-
-The current repository includes dataset loaders and benchmark scripts for:
-
-- **SID Sony** — Bayer RAW data captured with Sony A7S2;
-- **SID Fuji** — X-Trans RAW data captured with Fujifilm X-T2;
-- **MCR** — paired RAW/RGB data.
-
-Official resources:
-
-- [Learning to See in the Dark (SID)](https://cchen156.github.io/SID.html)
-- [Abandoning the Bayer-Filter to See in the Dark (MCR)](https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark)
-
-The Sony configuration currently references a local data path in `configs/cvpr/sony/base.yaml`. Update this path and the dataset list-file locations before use. The SID Sony evaluation protocol excludes three misaligned scenes (10034, 10045, and 10172); consult [`docs/benchmark.md`](docs/benchmark.md) for the test-list details.
-
-### ELD: Extreme Low-light Dataset
-
-We additionally use the **Extreme Low-light Denoising (ELD) dataset** for cross-dataset generalization evaluation. ELD was introduced in the CVPR 2020 paper *A Physics-based Noise Formation Model for Extreme Low-light Raw Denoising* and further described in its TPAMI journal version, *Physics-based Noise Modeling for Extreme Low-light Photography*.
-
-- **Official repository:** [Vandermode/ELD](https://github.com/Vandermode/ELD)
-- **Dataset and pretrained-model downloads:** follow the links provided in the official ELD repository (Google Drive / Baidu Disk).
-- **Capture settings:** the dataset covers four camera devices, three ISO settings (800, 1600, and 3200), and four low-light factors (x1, x10, x100, and x200). The original ELD paper does not use x1 and x10 in its reported evaluation.
-- **Reference images:** image IDs 1, 6, 11, and 16 correspond to the long-exposure reference images. Please follow the official ELD evaluation protocol and the `ELDEvalDataset` implementation in the original ELD code when preparing the test set.
-
-#### Zero-shot evaluation protocol
-
-For the cross-dataset experiment reported with CoRAW-Net, the model is trained on SID Sony and then evaluated directly on ELD **without fine-tuning or additional training on ELD**. This is a zero-shot cross-dataset evaluation intended to examine transfer to a different dataset and capture conditions.
-
-In the reported protocol, evaluation focuses on the x100 and x200 low-light factors. The ELD dataset is used as an external evaluation benchmark; it is not a training dataset for the SID-trained CoRAW-Net model.
-
-> **Code availability note:** The current CoRAW-Net repository snapshot does not yet include a dedicated ELD dataset loader, ELD configuration, or ELD benchmark shell script. Therefore, the ELD results described above should not be interpreted as a one-command evaluation supported by the current checkout. Please refer to the official ELD repository for dataset preparation and evaluation details. An ELD-specific loader and benchmark script can be added in a future code update.
-
-## Training and Evaluation
-
-The repository includes a training entry point (`runner.py`), dataset-specific configuration files under `configs/`, and evaluation scripts under `benchmarks/`. However, because the helper and preprocessing directories mentioned above are absent from the current snapshot, end-to-end training and evaluation cannot be guaranteed from a fresh clone.
-
-Once the complete source files are released and the environment and dataset paths are configured, the intended entry point is:
+Clone the repository:
 
 ```bash
-python runner.py -cfg <path-to-config>
+git clone https://github.com/chenyinsu/CoRAW-Net.git
+
+cd CoRAW-Net
 ```
 
-For evaluation, inspect the relevant script under `benchmarks/` and its corresponding configuration before supplying a checkpoint. Do not assume that a checkpoint is included in this repository.
+Install the dependencies:
 
-## Pretrained Models and Results
+```bash
+pip install -r requirements.txt
+```
 
-Pretrained checkpoints and quantitative result tables will be linked here after their availability and final values have been verified. No performance numbers are stated in this README to avoid reporting results that may not correspond to the exact code and evaluation protocol in this repository snapshot.
+**Note:** The dependency versions correspond to the original development environment. Compatibility with newer PyTorch and CUDA versions has not been verified.
 
-## Citation
+---
 
-If you use this work, please cite the CoRAW-Net paper. The final BibTeX entry will be added after the journal publication metadata is confirmed.
+## 📚 Datasets
 
-## Acknowledgements
+CoRAW-Net is evaluated on three low-light RAW image benchmark datasets: **SID-Sony, SID-Fuji, and MCR**.
 
-This implementation builds on components and design ideas from the DNF framework:
+Additionally, the ELD dataset is used for zero-shot cross-dataset generalization evaluation.
 
-- [DNF: Decouple and Feedback Network for Seeing in the Dark](https://github.com/Srameo/DNF)
+### 1. SID: See-in-the-Dark
 
-Please also refer to the original dataset papers and repositories when using SID or MCR data.
+**Original Paper:** Learning to See in the Dark (CVPR 2018).
 
-## License
+**Official Website:** [https://cchen156.github.io/SID.html](https://cchen156.github.io/SID.html)
 
-Please refer to the repository's [LICENSE](LICENSE) file. The upstream DNF components may be subject to their original license terms. Users should review the applicable licenses before redistribution or commercial use.
+The SID dataset contains paired short-exposure RAW images and long-exposure reference images.
+
+We conduct experiments on two camera configurations:
+
+| Dataset  | Camera        | CFA Pattern  |
+| -------- | ------------- | ------------ |
+| SID-Sony | Sony A7S2     | Bayer (RGGB) |
+| SID-Fuji | Fujifilm X-T2 | X-Trans      |
+
+Dataset preparation and benchmark configurations are available in `configs/cvpr/`.
+
+**Important Evaluation Note:**
+
+For SID-Sony, three misaligned scenes (10034, 10045, and 10172) are excluded from the testing set to ensure consistency with the evaluation protocol used in the paper.
+
+The corresponding test list, `Sony_new_test_list.txt`, and other dataset split files are available through the dataset preparation resources documented in [`docs/benchmark.md`](docs/benchmark.md).
+
+### 2. MCR: Mono-Colored RAW Paired Dataset
+
+**Original Paper:** Abandoning the Bayer-Filter to See in the Dark (CVPR 2022).
+
+**Official Repository:**
+
+[https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark](https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark)
+
+MCR provides paired RAW and RGB data for evaluating low-light RAW enhancement.
+
+The corresponding dataset configuration is:
+
+```text
+configs/cvpr/mcr/
+```
+
+### 3. ELD: Extreme Low-light Denoising Dataset
+
+**Original Paper:** A Physics-based Noise Formation Model for Extreme Low-light Raw Denoising (CVPR 2020).
+
+**Official Repository:**
+
+[https://github.com/Vandermode/ELD](https://github.com/Vandermode/ELD)
+
+ELD is used to investigate the cross-dataset generalization capability of CoRAW-Net.
+
+The dataset covers four camera devices, three ISO settings (800, 1600, and 3200), and four low-light factors (x1, x10, x100, and x200).
+
+#### Zero-Shot Cross-Dataset Evaluation
+
+To evaluate generalization beyond the training dataset, we conduct a zero-shot experiment using the following protocol:
+
+1. Train CoRAW-Net on the SID-Sony dataset.
+2. Use the trained SID-Sony checkpoint directly for ELD evaluation.
+3. Evaluate on ELD without additional training or fine-tuning.
+4. Focus on the x100 and x200 low-light conditions.
+
+**No ELD training samples or fine-tuning are used in this cross-dataset experiment.**
+
+This experiment investigates whether the learned color–texture representations can generalize to different imaging conditions and external RAW data.
+
+The reported results demonstrate promising cross-dataset transferability, with an overall PSNR of **28.67 dB** and SSIM of **0.8420**.
+
+**Note:** The current public repository does not include a dedicated ELD dataset loader or an ELD-specific evaluation script. Please refer to the official ELD repository for dataset preparation and evaluation implementation.
+
+---
+
+## 🚀 Training and Evaluation
+
+### Training
+
+The project provides a training entry point through `runner.py` and dataset-specific configurations under `configs/`.
+
+The intended training command is:
+
+```bash
+python runner.py -cfg configs/cvpr/sony/base.yaml
+```
+
+Other configurations can be selected according to the target dataset:
+
+```text
+configs/
+└── cvpr/
+    ├── sony/
+    ├── fuji/
+    └── mcr/
+```
+
+Before training, please ensure that:
+
+- The required dataset files are correctly organized.
+- Dataset paths in the YAML configurations are updated.
+- Dataset split files are available.
+- All required helper modules and preprocessing scripts are present.
+
+### Evaluation
+
+The repository provides benchmark shell scripts for SID-Sony, SID-Fuji, and MCR.
+
+The intended evaluation commands are:
+
+**SID-Sony**
+
+```bash
+bash benchmarks/sid_sony.sh <CHECKPOINT_PATH>
+```
+
+**SID-Fuji**
+
+```bash
+bash benchmarks/sid_fuji.sh <CHECKPOINT_PATH>
+```
+
+**MCR**
+
+```bash
+bash benchmarks/mcr.sh <CHECKPOINT_PATH>
+```
+
+`<CHECKPOINT_PATH>` represents the trained model checkpoint.
+
+These scripts invoke the corresponding evaluation configurations through `runner.py`.
+
+**Reproducibility Note:** The commands above describe the provided benchmark entry points. Successful execution from a fresh clone requires the complete runtime helper modules and properly prepared datasets. The current repository does not contain a dedicated downloadable CoRAW-Net checkpoint.
+
+For additional dataset preparation and evaluation details, please refer to:
+
+[`docs/benchmark.md`](docs/benchmark.md)
+
+---
+
+## 📊 Experimental Evaluation
+
+We evaluate CoRAW-Net on three benchmark datasets:
+
+- SID-Sony
+- SID-Fuji
+- MCR
+
+The evaluation considers reconstruction quality, structural similarity, perceptual quality, and color fidelity.
+
+In addition, extensive ablation studies and representation analyses investigate the effectiveness of explicit texture modeling and collaborative color–texture fusion.
+
+### Cross-Dataset Generalization
+
+The ELD experiments provide an additional evaluation of cross-dataset transferability.
+
+The SID-Sony-trained model is directly evaluated on ELD without retraining or fine-tuning.
+
+| Dataset | Training Data | Evaluation Data | Fine-tuning |     PSNR |   SSIM |
+| ------- | ------------- | --------------- | ----------- | -------: | -----: |
+| ELD     | SID-Sony      | ELD             | No          | 28.67 dB | 0.8420 |
+
+The results demonstrate the potential of attribute-oriented collaborative representation learning for generalizing across different RAW imaging conditions.
+
+For complete quantitative comparisons, ablation studies, and visual results, please refer to the published paper.
+
+---
+
+## 📝 Citation
+
+If you find this work useful in your research, please consider citing our paper:
+
+**BibTeX:**
+
+```bibtex
+@article{Wang2027CoRAWNet,
+  title   = {CoRAW-Net: Collaborative Color-Texture Modeling
+             for Low-Light RAW Image Enhancement},
+  author  = {Wang, Mengzhen and Chen, Yinsu and
+             Han, Longfei and Zhang, Bing},
+  journal = {Signal Processing: Image Communication},
+  volume  = {151},
+  pages   = {117826},
+  year    = {2027},
+  doi     = {10.1016/j.image.2026.117826}
+}
+```
+
+**DOI:** [https://doi.org/10.1016/j.image.2026.117826](https://doi.org/10.1016/j.image.2026.117826)
+
+---
+
+## 🙏 Acknowledgements
+
+We sincerely acknowledge the authors of the following works and datasets for their valuable contributions to low-light RAW image enhancement research.
+
+- **DNF:** Decouple and Feedback Network for Seeing in the Dark.
+  [https://github.com/Srameo/DNF](https://github.com/Srameo/DNF)
+
+- **SID:** Learning to See in the Dark.
+  [https://cchen156.github.io/SID.html](https://cchen156.github.io/SID.html)
+
+- **MCR:** Abandoning the Bayer-Filter to See in the Dark.
+  [https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark](https://github.com/TCL-AILab/Abandon_Bayer-Filter_See_in_the_Dark)
+
+- **ELD:** Extreme Low-light Denoising Dataset.
+  [https://github.com/Vandermode/ELD](https://github.com/Vandermode/ELD)
+
+We thank the original authors for making their research resources publicly available.
+
+---
+
+## 📜 License
+
+Please refer to the repository's [LICENSE](LICENSE) file for licensing information.
+
+Some components are derived from or adapted from the DNF framework. Users should also review the corresponding upstream license terms before redistribution or commercial use.
+
+---
+
+## 📬 Contact
+
+For questions about the implementation, experimental protocols, or research collaboration, please feel free to open a GitHub Issue or contact the authors through the corresponding publication.
+
+**Thank you for your interest in CoRAW-Net!**
+
+If you find our work helpful, please consider giving this repository a ⭐ on GitHub.
+
